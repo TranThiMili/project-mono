@@ -8,7 +8,9 @@
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build"
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",
@@ -20,7 +22,12 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "^7.1.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "storybook": "^11.0.7",
+    "@storybook/react-vite": "^11.0.7",
+    "@storybook/addon-a11y": "^11.0.7",
+    "@storybook/addon-docs": "^11.0.7",
+    "@types/node": "^22"
   },
   "type": "module"
 }

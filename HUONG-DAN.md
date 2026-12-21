@@ -13,9 +13,14 @@ Project_monorepo/
 ├─ .github/workflows/ci.yml
 ├─ apps/
 │  ├─ sale-cloth-web/      Next.js, cổng 3000, bán quần áo
-│  └─ sale-beauty-web/     Next.js, cổng 3001, bán mỹ phẩm
+│  │  ├─ components/       component riêng + stories (promo-banner)
+│  │  └─ .storybook/       Storybook riêng, cổng 6007
+│  └─ sale-beauty-web/     Next.js, cổng 3001 (basePath /beauty), bán mỹ phẩm
+│     ├─ components/       component riêng + stories (voucher-banner)
+│     └─ .storybook/       Storybook riêng, cổng 6008
 └─ packages/
-   ├─ ui/                  component dùng chung (Button, Header, ProductCard) + Vitest
+   ├─ ui/                  component dùng chung (Button, Header, ProductCard)
+   │  └─ .storybook/       Storybook dùng chung, cổng 6006, gộp cả hai app
    └─ config-typescript/   tsconfig dùng chung
 ```
 
@@ -220,6 +225,109 @@ Rồi trong `tsconfig.json` của từng nơi:
 6. Viết `e2e/home.spec.ts` riêng cho từng app.
 7. Chạy `pnpm install` ở gốc để pnpm nối lại các liên kết.
 
+## Bước 10: Rewrite (hai app chạy chung một domain)
+
+Mục tiêu: truy cập `localhost:3000/beauty` hiển thị `sale-beauty-web`, URL trên thanh địa chỉ giữ nguyên (mô hình multi-zone).
+
+```
+Trình duyệt → localhost:3000/beauty
+                 └─ sale-cloth-web rewrite ─→ localhost:3001/beauty (sale-beauty-web)
+```
+
+1. `apps/sale-beauty-web/next.config.ts`: thêm `basePath: "/beauty"`. File tĩnh của app này nằm dưới `/beauty/_next/...` nên không trùng `/_next` của app chính.
+2. `apps/sale-cloth-web/next.config.ts`: thêm `rewrites()`:
+   ```ts
+   const BEAUTY_URL = process.env.BEAUTY_URL ?? "http://localhost:3001";
+   async rewrites() {
+     return [
+       { source: "/beauty", destination: `${BEAUTY_URL}/beauty` },
+       { source: "/beauty/:path+", destination: `${BEAUTY_URL}/beauty/:path+` },
+     ];
+   },
+   ```
+3. Sửa test của `sale-beauty-web`: `url` của `webServer` thành `http://localhost:3001/beauty` và `page.goto("/beauty")`.
+4. `sale-cloth-web/playwright.config.ts`: `webServer` thành mảng, khởi động thêm `pnpm --filter sale-beauty-web start` (url `http://localhost:3001/beauty`).
+5. `apps/sale-cloth-web/turbo.json` (mới): bắt buộc build `sale-beauty-web` trước khi chạy E2E.
+   ```json
+   {
+     "extends": ["//"],
+     "tasks": { "test:e2e": { "dependsOn": ["build", "sale-beauty-web#build"], "cache": false } }
+   }
+   ```
+6. Test mới `sale-cloth-web/e2e/rewrite.spec.ts`: vào `/beauty`, kiểm tra URL giữ nguyên và thấy tiêu đề Sale Beauty.
+7. Script gốc: `"test:e2e": "turbo test:e2e --concurrency=1"`. Hai bộ test cùng dùng cổng 3001 nên không được chạy song song.
+
+Khi deploy, đặt biến môi trường `BEAUTY_URL` (ví dụ `https://sale-beauty-web.vercel.app`, không có `/beauty`) cho project `sale-cloth-web`. Biến này được đọc lúc build, nên đổi giá trị thì phải deploy lại.
+
+## Bước 11: Storybook
+
+Có hai loại Storybook, gộp lại bằng Storybook Composition:
+
+| Storybook | Vị trí | Cổng | Chứa |
+|---|---|---|---|
+| Dùng chung | `packages/ui` | 6006 | Button, Header, ProductCard |
+| Riêng của cloth | `apps/sale-cloth-web` | 6007 | PromoBanner |
+| Riêng của beauty | `apps/sale-beauty-web` | 6008 | VoucherBanner |
+
+### 11.1 Storybook dùng chung (`packages/ui`)
+
+```powershell
+cd packages\ui
+pnpm dlx storybook@latest init --type react --builder vite --package-manager pnpm --yes --no-dev
+```
+
+Lệnh `init` tự sinh nhiều thứ không cần. Tôi đã dọn như sau:
+- Xóa thư mục `src/stories` mẫu (có `Button.tsx`, `Header.tsx` trùng tên component thật).
+- Trong `package.json` bỏ `@chromatic-com/storybook`, `@storybook/addon-vitest`, `@vitest/browser-playwright`, `@vitest/coverage-v8`, `playwright`.
+- `.storybook/main.ts`:
+  ```ts
+  stories: ["../src/**/*.stories.@(ts|tsx)"],
+  addons: ["@storybook/addon-a11y", "@storybook/addon-docs"],
+  framework: "@storybook/react-vite",
+  ```
+- Viết story ngay cạnh component: `button.stories.tsx`, `header.stories.tsx`, `product-card.stories.tsx` (dạng `Meta` và `StoryObj`, có `tags: ["autodocs"]`).
+
+Thêm task vào `turbo.json`:
+```json
+"storybook": { "cache": false, "persistent": true },
+"build-storybook": { "outputs": ["storybook-static/**"] }
+```
+Thêm script gốc `"storybook": "turbo storybook"` và `"build-storybook": "turbo build-storybook"`. Thêm `storybook-static` vào `.gitignore`.
+
+### 11.2 Storybook riêng cho từng app
+
+Lặp lại cho mỗi app (ví dụ `sale-cloth-web`):
+
+1. Cài đặt (framework dành cho Next.js là `@storybook/nextjs-vite`, Storybook tự nhận ra):
+   ```powershell
+   cd apps\sale-cloth-web
+   pnpm dlx storybook@latest init --yes --no-dev
+   ```
+   Với app thứ hai, tôi sao chép `.storybook/`, `vitest.config.ts`, `vitest.shims.d.ts` và các devDependencies Storybook từ app thứ nhất, rồi chạy `pnpm install`.
+2. Đặt cổng riêng trong `package.json`: `"storybook": "storybook dev -p 6007"` (beauty dùng 6008).
+3. `.storybook/main.ts`: đổi `stories` thành `["../components/**/*.stories.@(ts|tsx)"]`, bật `@storybook/addon-vitest`, bỏ `@chromatic-com/storybook` (và xóa gói khỏi `package.json`).
+4. `.storybook/preview.tsx`: thêm `import '../app/globals.css'` để story dùng đúng CSS thật của app.
+5. Tạo component riêng của app trong `components/` và story đi kèm:
+   - cloth: `promo-banner.tsx`, nền `#fde68a`
+   - beauty: `voucher-banner.tsx`, nền `#fbcfe8`
+6. Mỗi app có đúng **một story `CssCheck`**. Nó kiểm tra `getComputedStyle(...).backgroundColor` bằng đúng màu viết trong component. Nó chứng minh CSS thật đã được nạp, vì `toBeVisible` vẫn qua kể cả khi component mất style.
+7. Chạy test story:
+   ```powershell
+   pnpm exec vitest --project storybook run
+   ```
+   Kết quả: mỗi app 3 test qua.
+
+### 11.3 Gộp bằng Composition
+
+`packages/ui/.storybook/main.ts` thêm:
+```ts
+refs: {
+  cloth:  { title: "Sale Cloth",  url: "http://localhost:6007" },
+  beauty: { title: "Sale Beauty", url: "http://localhost:6008" },
+},
+```
+Chạy `pnpm storybook` ở gốc để Turborepo bật cả ba, rồi mở `http://localhost:6006`: thanh bên có ba nhóm. Khi deploy Storybook, đổi `url` sang địa chỉ thật, vì `localhost` chỉ dùng lúc phát triển. `refs` chỉ hiện khi Storybook con đang chạy hoặc đã deploy.
+
 ## Cách chạy
 
 | Lệnh (ở gốc) | Việc làm |
@@ -230,6 +338,9 @@ Rồi trong `tsconfig.json` của từng nơi:
 | `pnpm test:e2e` | build rồi chạy Playwright cho cả hai app |
 | `pnpm typecheck` | kiểm tra kiểu cho mọi package |
 | `pnpm build` | build các app; lần sau nhanh hơn nhờ cache |
+| `pnpm storybook` | chạy ba Storybook (6006, 6007, 6008) |
+| `pnpm build-storybook` | build cả ba Storybook |
+| `pnpm exec vitest --project storybook run` | chạy test story (trong thư mục app) |
 
 ## Lỗi đã gặp và cách xử lý
 
@@ -241,6 +352,9 @@ Rồi trong `tsconfig.json` của từng nơi:
 | `The application path is not writable` | thư mục `apps` chưa tồn tại | `mkdir apps` trước |
 | `mv: Device or resource busy` | `next dev` đang giữ thư mục | dừng server dev rồi đổi tên |
 | Editor báo đỏ `--jsx is not set` | TS server chưa nạp tsconfig mới | `Ctrl+Shift+P` → TypeScript: Restart TS Server |
+| `storybook init` sập (`memory allocation of ... bytes failed`) | pnpm cài gói bị thiếu bộ nhớ | chạy lại `pnpm install` ngay sau đó |
+| Story báo trùng tên với `Button` mẫu | `init` sinh file mẫu cùng tên component thật | xóa thư mục `src/stories` mẫu |
+| Hai bộ E2E cùng dùng cổng 3001 bị lỗi | chạy song song | script gốc dùng `--concurrency=1` |
 | Cảnh báo schema `turbo.json` untrusted | VS Code chưa tin địa chỉ schema | bỏ qua, không ảnh hưởng |
 
 ## Gợi ý bước tiếp theo

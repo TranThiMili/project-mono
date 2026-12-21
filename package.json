@@ -10,7 +10,9 @@
     "test": "turbo test",
     "test:e2e": "turbo test:e2e --concurrency=1",
     "typecheck": "turbo typecheck",
-    "lint": "turbo lint"
+    "lint": "turbo lint",
+    "storybook": "turbo storybook",
+    "build-storybook": "turbo build-storybook"
   },
   "keywords": [],
   "author": "",

@@ -8,7 +8,9 @@
     "start": "next start -p 3000",
     "lint": "eslint",
     "test:e2e": "playwright test",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "storybook": "storybook dev -p 6007",
+    "build-storybook": "storybook build"
   },
   "dependencies": {
     "@repo/ui": "workspace:*",
@@ -24,7 +26,18 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "storybook": "^11.0.7",
+    "@storybook/nextjs-vite": "^11.0.7",
+    "@storybook/addon-vitest": "^11.0.7",
+    "@storybook/addon-a11y": "^11.0.7",
+    "@storybook/addon-docs": "^11.0.7",
+    "vite": "latest",
+    "eslint-plugin-storybook": "^11.0.7",
+    "vitest": "5.1.2",
+    "@vitest/browser-playwright": "5.1.2",
+    "@vitest/coverage-v8": "5.1.2",
+    "playwright": "latest"
   },
   "packageManager": "pnpm@12.30.1"
 }
