@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+/* Quét class Tailwind trong mọi nơi có story */
+@source "../../../packages/ui/src";
+@source "../../sale-cloth-web/components";
+@source "../../sale-beauty-web/components";
+
+/* Giống phần nền của app/globals.css trong hai app */
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+body {
+  color: var(--foreground);
+  background: var(--background);
+  font-family: Arial, Helvetica, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}

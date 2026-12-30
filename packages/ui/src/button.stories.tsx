@@ -1,9 +1,9 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { Meta, StoryObj } from "@storybook/react";
 import { fn } from "storybook/test";
 import { Button } from "./button";
 
 const meta = {
-  title: "UI/Button",
+  title: "Button",
   component: Button,
   tags: ["autodocs"],
   args: { children: "Bấm vào đây", onClick: fn() },

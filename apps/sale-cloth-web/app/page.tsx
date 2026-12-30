@@ -10,7 +10,7 @@ export default function Home() {
   return (
     <>
       <Header title="Sale Cloth" tagline="Thời trang giảm giá đến 50%" color="#1e3a8a" />
-      <main style={{ display: "flex", gap: 16, padding: 24, flexWrap: "wrap" }}>
+      <main className="flex flex-wrap gap-4 p-6">
         {products.map((p) => (
           <ProductCard key={p.id} product={p} />
         ))}

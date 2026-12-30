@@ -3,6 +3,7 @@ import { expect } from "storybook/test";
 import { VoucherBanner } from "./voucher-banner";
 
 const meta = {
+  title: "VoucherBanner",
   component: VoucherBanner,
   tags: ["ai-generated"],
   args: { code: "BEAUTY10", discount: 10 },

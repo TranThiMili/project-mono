@@ -3,6 +3,7 @@ import { expect } from "storybook/test";
 import { PromoBanner } from "./promo-banner";
 
 const meta = {
+  title: "PromoBanner",
   component: PromoBanner,
   tags: ["ai-generated"],
   args: { text: "Freeship đơn từ 500k" },

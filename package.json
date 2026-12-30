@@ -8,11 +8,12 @@
     "dev": "turbo dev",
     "build": "turbo build",
     "test": "turbo test",
-    "test:e2e": "turbo test:e2e --concurrency=1",
+    "test:e2e": "turbo test:e2e",
     "typecheck": "turbo typecheck",
     "lint": "turbo lint",
     "storybook": "turbo storybook",
-    "build-storybook": "turbo build-storybook"
+    "build-storybook": "turbo build-storybook",
+    "chromatic": "pnpm --filter @repo/storybook chromatic"
   },
   "keywords": [],
   "author": "",

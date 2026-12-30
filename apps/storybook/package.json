@@ -1,0 +1,29 @@
+{
+  "name": "@repo/storybook",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build",
+    "test:stories": "vitest run --project storybook",
+    "chromatic": "chromatic --exit-zero-on-changes"
+  },
+  "devDependencies": {
+    "@storybook/addon-a11y": "^11.0.7",
+    "@storybook/addon-docs": "^11.0.7",
+    "@storybook/addon-vitest": "^11.0.7",
+    "@storybook/nextjs-vite": "^11.0.7",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@vitest/browser-playwright": "5.1.2",
+    "chromatic": "^19.0.3",
+    "next": "16.5.3",
+    "playwright": "1.66.1",
+    "postcss": "^8.5.35",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "storybook": "^11.0.7",
+    "tailwindcss": "^4.3.5",
+    "vitest": "5.1.2"
+  }
+}

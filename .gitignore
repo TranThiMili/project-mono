@@ -5,3 +5,5 @@ dist
 coverage
 storybook-static
 debug-storybook.log
+*storybook.log
+chromatic*.log

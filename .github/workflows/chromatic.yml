@@ -1,0 +1,47 @@
+name: Chromatic
+
+# Chụp ảnh mọi story của Storybook chung (apps/storybook) và so sánh với ảnh gốc.
+# Hướng dẫn: docs/CHROMATIC.md
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Push mới lên cùng nhánh thì hủy lần chạy cũ, tiết kiệm lượt chụp
+concurrency:
+  group: chromatic-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  chromatic:
+    runs-on: ubuntu-latest
+    env:
+      CHROMATIC_PROJECT_TOKEN: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # bắt buộc: Chromatic cần lịch sử git để tìm ảnh gốc
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # Pull request từ repo fork không đọc được secret: bỏ qua thay vì báo lỗi
+      - name: Bỏ qua khi thiếu token
+        if: env.CHROMATIC_PROJECT_TOKEN == ''
+        run: echo "::warning::Chưa có secret CHROMATIC_PROJECT_TOKEN, bỏ qua Chromatic."
+
+      - name: Chạy Chromatic
+        if: env.CHROMATIC_PROJECT_TOKEN != ''
+        uses: chromaui/action@latest
+        with:
+          projectToken: ${{ env.CHROMATIC_PROJECT_TOKEN }}
+          workingDir: apps/storybook # Storybook duy nhất của monorepo
+          buildScriptName: build-storybook
+          exitZeroOnChanges: true # giao diện thay đổi thì CI vẫn xanh, chờ duyệt trên Chromatic

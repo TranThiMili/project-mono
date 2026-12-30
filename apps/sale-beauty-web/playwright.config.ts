@@ -4,7 +4,7 @@ export default defineConfig({
   testDir: "./e2e",
   webServer: {
     command: "pnpm build && pnpm start",
-    url: "http://localhost:3001/beauty",
+    url: "http://localhost:3001",
     reuseExistingServer: true,
     timeout: 180_000,
   },
